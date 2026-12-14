@@ -13,6 +13,8 @@ export interface Lot {
   totalShares: number
   /** Every vesting event (past and future) — vested-to-date is derived from this, not stored separately */
   vestingSchedule: VestEvent[]
+  /** Shares already sold for real (not the simulator's hypothetical sale) */
+  alreadySold?: number
 }
 
 export type TaxModel = 'simple' | 'detailed'

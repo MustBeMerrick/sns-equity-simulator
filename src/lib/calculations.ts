@@ -5,6 +5,21 @@ export function vestedSharesAsOf(lot: Lot, asOfISO: string = new Date().toISOStr
   return lot.vestingSchedule.filter((e) => e.date <= asOfISO).reduce((s, e) => s + e.shares, 0)
 }
 
+/** The lot minus shares already sold, taken from the earliest vest events. */
+export function heldLot(lot: Lot): Lot {
+  const sold = Math.min(Math.max(lot.alreadySold ?? 0, 0), vestedSharesAsOf(lot))
+  if (sold === 0) return lot
+  let left = sold
+  const vestingSchedule = [...lot.vestingSchedule]
+    .sort((a, b) => (a.date < b.date ? -1 : 1))
+    .map((e) => {
+      const take = Math.min(e.shares, left)
+      left -= take
+      return { ...e, shares: e.shares - take }
+    })
+  return { ...lot, totalShares: lot.totalShares - sold, vestingSchedule }
+}
+
 export interface LotPosition {
   lot: Lot
   vestedShares: number

@@ -11,6 +11,7 @@ import {
   sumPositions,
   weightedAvgStrike,
   vestedSharesAsOf,
+  heldLot,
   applyTax,
   PRICE_SCENARIOS,
 } from './lib/calculations'
@@ -28,22 +29,25 @@ import { SensitivityTable } from './components/SensitivityTable'
 export default function App() {
   const [state, setState] = useAppState()
 
-  const positions = useMemo(() => computePositions(state.lots, state.salePrice), [state.lots, state.salePrice])
+  // Everything below the lot editor works on what's still held
+  const lots = useMemo(() => state.lots.map(heldLot), [state.lots])
+
+  const positions = useMemo(() => computePositions(lots, state.salePrice), [lots, state.salePrice])
   const totals = useMemo(() => sumPositions(positions), [positions])
-  const avgStrike = useMemo(() => weightedAvgStrike(state.lots), [state.lots])
+  const avgStrike = useMemo(() => weightedAvgStrike(lots), [lots])
 
   const sale = useMemo(
-    () => computeSale(state.lots, state.sharesSold, state.salePrice, state.fees),
-    [state.lots, state.sharesSold, state.salePrice, state.fees],
+    () => computeSale(lots, state.sharesSold, state.salePrice, state.fees),
+    [lots, state.sharesSold, state.salePrice, state.fees],
   )
   const tax = useMemo(() => computeTax(sale, state.taxes, state.fees), [sale, state.taxes, state.fees])
   const months = useMemo(
-    () => computeMonthlyVesting(state.lots, state.salePrice, state.taxes),
-    [state.lots, state.salePrice, state.taxes],
+    () => computeMonthlyVesting(lots, state.salePrice, state.taxes),
+    [lots, state.salePrice, state.taxes],
   )
   const sensitivity = useMemo(
-    () => computeSensitivity(state, PRICE_SCENARIOS.map((s) => s.price)),
-    [state],
+    () => computeSensitivity({ ...state, lots }, PRICE_SCENARIOS.map((s) => s.price)),
+    [state, lots],
   )
 
   return (
@@ -103,7 +107,7 @@ export default function App() {
         <PositionTable positions={positions} totals={totals} avgStrike={avgStrike} />
 
         <SaleSimulator
-          lots={state.lots}
+          lots={lots}
           sharesSold={state.sharesSold}
           onChangeSold={(id: LotId, value: number) =>
             setState((s) => ({ ...s, sharesSold: { ...s.sharesSold, [id]: value } }))
@@ -111,7 +115,7 @@ export default function App() {
           onSellAllVested={() =>
             setState((s) => ({
               ...s,
-              sharesSold: Object.fromEntries(s.lots.map((l) => [l.id, vestedSharesAsOf(l)])) as Record<
+              sharesSold: Object.fromEntries(s.lots.map((l) => [l.id, vestedSharesAsOf(heldLot(l))])) as Record<
                 LotId,
                 number
               >,

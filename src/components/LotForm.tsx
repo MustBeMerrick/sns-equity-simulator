@@ -19,6 +19,7 @@ export function LotForm({ initial, nextLabel, onSave, onCancel }: Props) {
   const [label, setLabel] = useState(initial?.label ?? nextLabel)
   const [strike, setStrike] = useState(initial?.strike ?? 0)
   const [totalShares, setTotalShares] = useState(initial?.totalShares ?? 0)
+  const [alreadySold, setAlreadySold] = useState(initial?.alreadySold ?? 0)
   const [schedule, setSchedule] = useState<VestEvent[]>(initial?.vestingSchedule ?? [])
 
   const [method, setMethod] = useState<Method>('standard')
@@ -59,13 +60,14 @@ export function LotForm({ initial, nextLabel, onSave, onCancel }: Props) {
       label: label.trim(),
       strike,
       totalShares,
+      alreadySold: Math.min(Math.max(alreadySold, 0), totalShares),
       vestingSchedule: [...schedule].sort((a, b) => (a.date < b.date ? -1 : 1)),
     })
   }
 
   return (
     <div className="border border-accent-200 rounded-lg p-3 sm:p-4 bg-accent-50/40 flex flex-col gap-4">
-      <div className="grid sm:grid-cols-3 gap-3">
+      <div className="grid sm:grid-cols-4 gap-3">
         <label className="flex flex-col gap-1 text-sm text-slate-600">
           Lot Label
           <input
@@ -82,6 +84,10 @@ export function LotForm({ initial, nextLabel, onSave, onCancel }: Props) {
         <label className="flex flex-col gap-1 text-sm text-slate-600">
           Quantity (Total Shares)
           <NumberInput step="1" inputMode="numeric" value={totalShares} onChange={setTotalShares} />
+        </label>
+        <label className="flex flex-col gap-1 text-sm text-slate-600">
+          Already Sold
+          <NumberInput step="1" min={0} inputMode="numeric" value={alreadySold} onChange={setAlreadySold} />
         </label>
       </div>
 

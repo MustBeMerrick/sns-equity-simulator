@@ -91,6 +91,7 @@ export function LotsManager({ lots, onAdd, onUpdate, onDelete, onExport, onImpor
                 <span className="text-slate-500">Strike ${lot.strike.toFixed(2)}</span>
                 <span className="text-slate-500">{fmtNumber(lot.totalShares)} shares</span>
                 <span className="text-slate-500">{fmtNumber(vestedSharesAsOf(lot))} vested</span>
+                {!!lot.alreadySold && <span className="text-slate-500">{fmtNumber(lot.alreadySold)} sold</span>}
               </div>
               <div className="flex gap-3 sm:gap-2">
                 <button
